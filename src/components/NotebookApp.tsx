@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notebookStore, pagesOf, sortedSections, useNotebook } from "@/lib/gtd/store";
 import { htmlToText } from "@/lib/gtd/text";
 import type { Section } from "@/lib/gtd/types";
-import { executeTool } from "@/lib/voice/executor";
+import { runTool } from "@/lib/voice/executor";
 import {
   createVoiceProvider,
   DEFAULT_PROVIDER,
@@ -15,6 +15,7 @@ import {
   type VoiceProviderId,
   type VoiceStatus,
 } from "@/lib/voice";
+import GoogleConnect from "./GoogleConnect";
 import { SECTION_ICONS } from "./icons";
 import PageEditor from "./PageEditor";
 import VoicePanel, { VoiceOrb } from "./VoicePanel";
@@ -132,7 +133,7 @@ export default function NotebookApp({ account }: { account?: Account }) {
         }
       },
       onTranscript: (t) => setTranscript((prev) => [...prev, t]),
-      runTool: (name, args) => executeTool(name, args, { openPage }),
+      runTool: (name, args) => runTool(name, args, { openPage }),
     });
   };
 
@@ -254,6 +255,7 @@ export default function NotebookApp({ account }: { account?: Account }) {
           >
             <Plus size={18} /> Nouvelle section
           </button>
+          {account && <GoogleConnect />}
           {account && <AccountBar account={account} />}
         </div>
       </aside>

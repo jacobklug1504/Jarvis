@@ -163,6 +163,98 @@ export const GTD_TOOLS: ToolDef[] = [
   },
 ];
 
+// ---------- Gmail + Google Agenda (exécutés sur le serveur) ----------
+export const GOOGLE_TOOL_NAMES = new Set([
+  "search_emails",
+  "read_email",
+  "create_email_draft",
+  "send_email_draft",
+  "list_calendar_events",
+  "create_calendar_event",
+]);
+
+GTD_TOOLS.push(
+  {
+    name: "search_emails",
+    description:
+      "Cherche dans les mails Gmail de l'utilisateur. Syntaxe de recherche Gmail : 'is:unread', 'from:joseph', 'newer_than:2d', 'subject:LSE', 'in:inbox'… Renvoie expéditeur, objet, date et un extrait.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: str("Requête Gmail (ex. 'in:inbox is:unread newer_than:3d')"),
+        max: { type: "integer", description: "Nombre maximum de mails (1 à 25, 10 conseillé)" },
+      },
+      required: ["query", "max"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "read_email",
+    description: "Lit le contenu complet d'un mail (identifiant obtenu via search_emails).",
+    parameters: {
+      type: "object",
+      properties: { email_id: str("Identifiant du mail") },
+      required: ["email_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "create_email_draft",
+    description:
+      "Prépare un BROUILLON de mail dans Gmail (rien n'est envoyé). Pour répondre à un mail, indique son identifiant dans reply_to_email_id.",
+    parameters: {
+      type: "object",
+      properties: {
+        to: str("Adresse(s) du destinataire"),
+        subject: str("Objet (vide pour reprendre celui du mail auquel on répond)"),
+        body: str("Texte du mail, signé du prénom de l'utilisateur si connu"),
+        reply_to_email_id: str("Identifiant du mail auquel on répond, ou chaîne vide"),
+      },
+      required: ["to", "subject", "body", "reply_to_email_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "send_email_draft",
+    description:
+      "Envoie un brouillon créé avec create_email_draft. Une fenêtre de confirmation s'affiche chez l'utilisateur : n'appelle cet outil que s'il a demandé l'envoi.",
+    parameters: {
+      type: "object",
+      properties: { draft_id: str("Identifiant du brouillon") },
+      required: ["draft_id"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "list_calendar_events",
+    description: "Liste les événements de Google Agenda entre deux dates (format ISO, ex. 2026-12-03T00:00:00).",
+    parameters: {
+      type: "object",
+      properties: { from: str("Début de la période"), to: str("Fin de la période") },
+      required: ["from", "to"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "create_calendar_event",
+    description:
+      "Crée un événement dans Google Agenda. Heures en heure locale de l'utilisateur, format AAAA-MM-JJTHH:MM.",
+    parameters: {
+      type: "object",
+      properties: {
+        title: str("Titre de l'événement"),
+        start: str("Début (AAAA-MM-JJTHH:MM, ou AAAA-MM-JJ pour une journée entière)"),
+        end: str("Fin (même format), ou chaîne vide pour 1 h"),
+        location: str("Lieu, ou chaîne vide"),
+        description: str("Notes, ou chaîne vide"),
+        all_day: { type: "boolean", description: "true pour un événement sur la journée entière" },
+      },
+      required: ["title", "start", "end", "location", "description", "all_day"],
+      additionalProperties: false,
+    },
+  },
+);
+
 /** Format attendu par OpenAI Realtime (session.tools). */
 export const toOpenAITools = (tools: ToolDef[]) =>
   tools.map((t) => ({

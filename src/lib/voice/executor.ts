@@ -3,6 +3,8 @@
 import { notebookStore, pagesOf, sortedSections } from "@/lib/gtd/store";
 import { htmlToText, textToHtml } from "@/lib/gtd/text";
 import type { Page, Section } from "@/lib/gtd/types";
+import { authHeaders } from "@/lib/cloud/supabase";
+import { GOOGLE_TOOL_NAMES } from "./tools";
 
 // Exécute les outils de l'assistant sur le carnet local.
 // Commun aux deux moteurs (OpenAI Realtime et Claude).
@@ -178,4 +180,43 @@ export function executeTool(
   } catch (e) {
     return `Erreur : ${(e as Error).message}`;
   }
+}
+
+// ---------- Outils Gmail / Agenda (exécutés côté serveur) ----------
+
+/** Résumés des brouillons créés, pour la fenêtre de confirmation avant envoi. */
+const drafts = new Map<string, { to: string; subject: string }>();
+
+async function runGoogleTool(name: string, args: Record<string, unknown>): Promise<string> {
+  if (name === "send_email_draft") {
+    const id = String(args.draft_id ?? "");
+    const d = drafts.get(id);
+    const ok = window.confirm(
+      d ? `Envoyer ce mail ?\n\nÀ : ${d.to}\nObjet : ${d.subject}` : "Envoyer le brouillon préparé par Jarvis ?",
+    );
+    if (!ok) return "L'utilisateur a refusé l'envoi. Le brouillon reste dans Gmail.";
+  }
+  const r = await fetch("/api/google/tool", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: JSON.stringify({ name, args }),
+  });
+  if (r.status === 501) return "Gmail et Agenda ne sont disponibles que sur la version en ligne de Jarvis.";
+  if (!r.ok) return `Erreur ${r.status} : ${await r.text()}`;
+  const { result } = (await r.json()) as { result: string };
+  if (name === "create_email_draft") {
+    try {
+      const d = JSON.parse(result) as { draft_id: string; to: string; subject: string };
+      drafts.set(d.draft_id, { to: d.to, subject: d.subject });
+    } catch {
+      /* résultat non JSON : erreur déjà formulée */
+    }
+  }
+  return result;
+}
+
+/** Point d'entrée unique utilisé par les moteurs vocaux. */
+export async function runTool(name: string, args: Record<string, unknown>, ui: ToolUiHooks = {}): Promise<string> {
+  if (GOOGLE_TOOL_NAMES.has(name)) return runGoogleTool(name, args);
+  return executeTool(name, args, ui);
 }

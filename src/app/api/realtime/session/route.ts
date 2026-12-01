@@ -16,17 +16,16 @@ export async function POST(req: Request) {
   if (!key) return new Response("OPENAI_API_KEY manquante dans .env.local", { status: 500 });
 
   const sdp = await req.text();
-  const today = new Date().toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
+  const today = new Date().toLocaleString("fr-FR", {
+    timeZone: process.env.TIMEZONE || "Europe/London",
+    dateStyle: "full",
+    timeStyle: "short",
   });
 
   const session = {
     type: "realtime",
     model: process.env.OPENAI_REALTIME_MODEL || "gpt-realtime",
-    instructions: `${ASSISTANT_INSTRUCTIONS}\n\nNous sommes le ${today}.`,
+    instructions: `${ASSISTANT_INSTRUCTIONS}\n\nNous sommes le ${today} (heure locale de l'utilisateur).`,
     audio: { output: { voice: process.env.OPENAI_VOICE || "marin" } },
     tools: toOpenAITools(GTD_TOOLS),
     tool_choice: "auto",

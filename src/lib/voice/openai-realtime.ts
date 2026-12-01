@@ -116,7 +116,7 @@ export class OpenAIRealtimeProvider implements VoiceProvider {
         this.cb.onStatus("listening");
         break;
       case "response.done":
-        this.handleFunctionCalls(ev);
+        void this.handleFunctionCalls(ev);
         break;
       case "error":
         this.cb.onStatus("error", ev.error?.message ?? "Erreur OpenAI");
@@ -125,7 +125,7 @@ export class OpenAIRealtimeProvider implements VoiceProvider {
   }
 
   /** Exécute les outils demandés par le modèle, renvoie les résultats, puis relance la réponse. */
-  private handleFunctionCalls(ev: RealtimeEvent) {
+  private async handleFunctionCalls(ev: RealtimeEvent) {
     const calls = (ev.response?.output ?? []).filter((o) => o.type === "function_call");
     if (!calls.length) return;
     for (const call of calls) {
@@ -135,7 +135,7 @@ export class OpenAIRealtimeProvider implements VoiceProvider {
       } catch {
         /* arguments invalides : on passe un objet vide */
       }
-      const output = this.cb.runTool(call.name!, args);
+      const output = await this.cb.runTool(call.name!, args);
       this.cb.onTranscript({ role: "tool", text: `${call.name} → ${output.slice(0, 120)}` });
       this.send({
         type: "conversation.item.create",

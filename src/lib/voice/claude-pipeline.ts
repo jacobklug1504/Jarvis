@@ -107,11 +107,13 @@ export class ClaudePipelineProvider implements VoiceProvider {
         const toolUses = content.filter((b) => b.type === "tool_use");
         if (data.stop_reason !== "tool_use" || !toolUses.length) break;
 
-        const results = toolUses.map((b) => {
-          const output = this.cb.runTool(b.name!, (b.input ?? {}) as Record<string, unknown>);
-          this.cb.onTranscript({ role: "tool", text: `${b.name} → ${output.slice(0, 120)}` });
-          return { type: "tool_result", tool_use_id: b.id, content: output };
-        });
+        const results = await Promise.all(
+          toolUses.map(async (b) => {
+            const output = await this.cb.runTool(b.name!, (b.input ?? {}) as Record<string, unknown>);
+            this.cb.onTranscript({ role: "tool", text: `${b.name} → ${output.slice(0, 120)}` });
+            return { type: "tool_result", tool_use_id: b.id, content: output };
+          }),
+        );
         this.messages.push({ role: "user", content: results });
       }
 

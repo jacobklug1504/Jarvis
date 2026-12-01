@@ -22,11 +22,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "ANTHROPIC_API_KEY manquante dans .env.local" }, { status: 500 });
   }
   const { messages } = (await req.json()) as { messages: Anthropic.Beta.BetaMessageParam[] };
-  const today = new Date().toLocaleDateString("fr-FR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
+  const today = new Date().toLocaleString("fr-FR", {
+    timeZone: process.env.TIMEZONE || "Europe/London",
+    dateStyle: "full",
+    timeStyle: "short",
   });
 
   try {
@@ -38,8 +37,8 @@ export async function POST(req: Request) {
       output_config: { effort: EFFORT },
       cache_control: { type: "ephemeral" },
       system: [
-        { type: "text", text: ASSISTANT_INSTRUCTIONS },
-        { type: "text", text: `Nous sommes le ${today}.` },
+        { type: "text", text: ASSISTANT_INSTRUCTIONS, cache_control: { type: "ephemeral" } },
+        { type: "text", text: `Nous sommes le ${today} (heure locale de l'utilisateur).` },
       ],
       tools: toClaudeTools(GTD_TOOLS),
       messages,

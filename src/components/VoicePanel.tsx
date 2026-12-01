@@ -4,6 +4,24 @@ import { AudioLines, Mic, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { VOICE_PROVIDERS, type TranscriptEntry, type VoiceProviderId, type VoiceStatus } from "@/lib/voice";
 
+const TOOL_LABELS: Record<string, string> = {
+  search_emails: "Mails consultés",
+  read_email: "Mail lu",
+  create_email_draft: "Brouillon préparé dans Gmail",
+  send_email_draft: "Envoi du mail",
+  list_calendar_events: "Agenda consulté",
+  create_calendar_event: "Événement ajouté à l'agenda",
+  get_overview: "Carnet consulté",
+  read_page: "Page lue",
+  search: "Recherche dans le carnet",
+};
+/** Texte court pour les actions de l'assistant (« outil → résultat »). */
+function toolLabel(text: string) {
+  const [name, ...rest] = text.split(" → ");
+  if (name === "send_email_draft") return rest.join(" → ").includes("refusé") ? "Envoi annulé" : "Mail envoyé";
+  return TOOL_LABELS[name] ?? (rest.join(" → ") || name);
+}
+
 const STATUS_LABEL: Record<VoiceStatus, string> = {
   idle: "Appuyez pour parler",
   connecting: "Connexion…",
@@ -90,7 +108,7 @@ export default function VoicePanel(p: Props) {
           t.role === "tool" ? (
             <div key={i} className="flex justify-center">
               <span className="max-w-full truncate rounded-full bg-accent-soft px-2.5 py-0.5 text-xs text-accent-text">
-                ✓ {t.text.split(" → ").pop()}
+                ✓ {toolLabel(t.text)}
               </span>
             </div>
           ) : (
