@@ -37,6 +37,12 @@ drop policy if exists "pages: propriétaire uniquement" on public.pages;
 create policy "pages: propriétaire uniquement" on public.pages
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
+-- Droits d'accès (les projets Supabase récents ne les donnent plus automatiquement).
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on public.sections, public.pages to authenticated;
+grant all on public.sections, public.pages to service_role;
+revoke all on public.sections, public.pages from anon;
+
 -- Synchronisation en temps réel entre appareils (ordinateur <-> téléphone).
 alter table public.sections replica identity full;
 alter table public.pages replica identity full;

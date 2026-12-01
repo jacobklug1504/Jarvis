@@ -13,3 +13,7 @@ create table if not exists public.google_accounts (
 
 alter table public.google_accounts enable row level security;
 -- Volontairement aucune « policy » : le navigateur ne peut ni lire ni écrire cette table.
+
+-- Droits : seul le serveur (service_role) accède à cette table.
+grant all on table public.google_accounts to service_role;
+revoke all on table public.google_accounts from anon, authenticated;
