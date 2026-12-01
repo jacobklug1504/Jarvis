@@ -1,54 +1,129 @@
 @import "tailwindcss";
 
+/* ---------- Thème (clair / sombre automatique) ---------- */
 :root {
-  --accent: #7719aa; /* violet OneNote */
-  --accent-soft: #f1e6f8;
+  --bg: #f6f6f9;
+  --surface: #ffffff;
+  --surface-2: #f0f0f5;
+  --hover: #ececf3;
+  --border: #e6e6ee;
+  --text: #17171c;
+  --muted: #74748a;
+  --accent: #6d5dfc;
+  --accent-2: #ff6fb1;
+  --accent-soft: #efedff;
+  --accent-text: #5847e8;
+  --shadow: 0 1px 2px rgb(20 20 40 / 0.04), 0 8px 24px rgb(20 20 40 / 0.06);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f14;
+    --surface: #17171f;
+    --surface-2: #1e1e28;
+    --hover: #242430;
+    --border: #2a2a36;
+    --text: #ececf2;
+    --muted: #8d8da3;
+    --accent: #8b7dff;
+    --accent-2: #ff7dbb;
+    --accent-soft: #252040;
+    --accent-text: #a99fff;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-hover: var(--hover);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
 }
 
 body {
-  background: #ffffff;
-  color: #171717;
-  font-family: Calibri, "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.shadow-soft { box-shadow: var(--shadow); }
+.bg-brand { background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+
+/* ---------- Bouton vocal (orbe animé) ---------- */
+.orb {
+  background: radial-gradient(circle at 30% 25%, #ffffff66, transparent 45%),
+    linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform 0.2s ease;
+}
+.orb:hover { transform: scale(1.05); }
+.orb[data-status="listening"] { animation: breathe 2.4s ease-in-out infinite; }
+.orb[data-status="speaking"] { animation: talk 0.7s ease-in-out infinite; }
+.orb[data-status="thinking"],
+.orb[data-status="connecting"] { animation: spin-glow 1.6s linear infinite; }
+.orb[data-status="error"] { background: linear-gradient(135deg, #f04f5f, #ff8a65); }
+
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@keyframes talk {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes spin-glow {
+  from { filter: hue-rotate(0deg); }
+  to { filter: hue-rotate(360deg); }
 }
 
 /* ---------- Contenu des pages ---------- */
-.page-content {
-  font-size: 15px;
-  line-height: 1.55;
-}
-.page-content:empty::before {
-  content: attr(data-placeholder);
-  color: #a3a3a3;
-}
-.page-content h2 { font-size: 1.35rem; color: #1c5aa6; font-weight: 600; margin: 0.6em 0 0.2em; }
-.page-content h3 { font-size: 1.1rem; color: #1c5aa6; margin: 0.5em 0 0.2em; }
-.page-content ul { list-style: disc; padding-left: 1.6em; }
-.page-content ol { list-style: decimal; padding-left: 1.6em; }
+.page-content { font-size: 16px; line-height: 1.7; }
+.page-content:empty::before { content: attr(data-placeholder); color: var(--muted); }
+.page-content h2 { font-size: 1.4rem; font-weight: 700; margin: 1em 0 0.3em; letter-spacing: -0.01em; }
+.page-content h3 { font-size: 1.12rem; font-weight: 650; margin: 0.8em 0 0.2em; }
+.page-content ul { list-style: disc; padding-left: 1.5em; }
+.page-content ol { list-style: decimal; padding-left: 1.5em; }
 .page-content ul ul { list-style: circle; }
-.page-content table { border-collapse: collapse; margin: 0.5em 0; }
-.page-content td, .page-content th { border: 1px solid #a3a3a3; padding: 4px 8px; }
-.page-content a { color: #1c5aa6; text-decoration: underline; }
+.page-content li { margin: 0.15em 0; }
+.page-content li::marker { color: var(--muted); }
+.page-content table { border-collapse: collapse; margin: 0.6em 0; }
+.page-content td, .page-content th { border: 1px solid var(--border); padding: 6px 10px; }
+.page-content a { color: var(--accent-text); text-decoration: underline; }
+.page-content mark, .page-content [style*="background-color"] { border-radius: 4px; padding: 0 2px; }
 
-/* Cases à cocher « À faire » (comme le tag To Do de OneNote) */
-.page-content ul[data-type="todo"] { list-style: none; padding-left: 0.2em; }
-.page-content ul[data-type="todo"] > li { position: relative; padding-left: 1.7em; }
+/* Cases à cocher */
+.page-content ul[data-type="todo"] { list-style: none; padding-left: 0; }
+.page-content ul[data-type="todo"] > li { position: relative; padding-left: 2em; margin: 0.35em 0; }
 .page-content ul[data-type="todo"] > li::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 0.25em;
-  width: 1.05em;
-  height: 1.05em;
-  border: 1.5px solid #7719aa;
-  border-radius: 3px;
-  background: #fff;
+  top: 0.22em;
+  width: 1.2em;
+  height: 1.2em;
+  border: 2px solid color-mix(in srgb, var(--muted) 60%, transparent);
+  border-radius: 7px;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
+.page-content ul[data-type="todo"] > li:hover::before { border-color: var(--accent); }
 .page-content ul[data-type="todo"] > li[data-checked="true"]::before {
-  background: #7719aa;
-  box-shadow: inset 0 0 0 2px #fff;
+  border-color: transparent;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 70% no-repeat;
 }
-.page-content ul[data-type="todo"] > li[data-checked="true"] { color: #8a8a8a; text-decoration: line-through; }
+.page-content ul[data-type="todo"] > li[data-checked="true"] { color: var(--muted); text-decoration: line-through; }
 
 /* Tag « Important » */
-.page-content [data-important]::after { content: " ★"; color: #f59f00; }
+.page-content [data-important]::after { content: " ★"; color: #f5a623; }
+
+/* Barres de défilement discrètes */
+.scroll-thin { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }

@@ -45,7 +45,7 @@ export const GTD_TOOLS: ToolDef[] = [
   {
     name: "capture_to_inbox",
     description:
-      "Ajoute un ou plusieurs éléments à la page INBOX (capture rapide). Une ligne par élément.",
+      "Ajoute un ou plusieurs éléments à la page Inbox (capture rapide). Une ligne par élément.",
     parameters: {
       type: "object",
       properties: { text: str("Éléments à capturer, une ligne par élément") },
@@ -98,11 +98,11 @@ export const GTD_TOOLS: ToolDef[] = [
   {
     name: "create_page",
     description:
-      "Crée une nouvelle page dans une section (ex. un nouveau projet dans PROJECTS).",
+      "Crée une nouvelle page dans une section (ex. un nouveau projet dans Projects).",
     parameters: {
       type: "object",
       properties: {
-        section: str("Nom de la section (ex. PROJECTS)"),
+        section: str("Nom de la section (ex. Projects)"),
         title: str("Titre de la page"),
         text: str("Contenu initial (facultatif, peut être vide)"),
       },
@@ -122,7 +122,7 @@ export const GTD_TOOLS: ToolDef[] = [
   },
   {
     name: "move_page",
-    description: "Déplace une page vers une autre section (ex. un projet terminé vers SOMEDAY).",
+    description: "Déplace une page vers une autre section (ex. un projet terminé vers Someday).",
     parameters: {
       type: "object",
       properties: { page: str("Identifiant ou titre"), section: str("Section de destination") },

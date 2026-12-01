@@ -39,8 +39,8 @@ function inboxPage(): Page {
   const section = nb.sections.find((s) => s.kind === "inbox") ?? sortedSections(nb)[0];
   const existing = section && pagesOf(nb, section.id)[0];
   if (existing) return existing;
-  const sec = section ?? notebookStore.addSection("INBOX", "#e03131");
-  return notebookStore.addPage(sec.id, "INBOX");
+  const sec = section ?? notebookStore.addSection("Inbox", "#ef4444");
+  return notebookStore.addPage(sec.id, "Inbox");
 }
 
 /** Supprime ou modifie des éléments de liste / paragraphes dont le texte contient `line`. */

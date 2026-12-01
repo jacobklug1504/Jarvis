@@ -12,6 +12,14 @@ type RealtimeEvent = {
   response?: { output?: { type: string; name?: string; call_id?: string; arguments?: string }[] };
 };
 
+/** Messages compréhensibles pour les erreurs de micro les plus courantes. */
+function micErrorMessage(e: Error): string {
+  if (e.name === "NotAllowedError") return "Accès au micro refusé. Autorisez le micro dans les réglages du navigateur.";
+  if (e.name === "NotFoundError") return "Aucun micro détecté sur cet appareil.";
+  if (e.name === "NotReadableError") return "Le micro est déjà utilisé par une autre application.";
+  return e.message;
+}
+
 export class OpenAIRealtimeProvider implements VoiceProvider {
   readonly id = "openai" as const;
   private pc: RTCPeerConnection | null = null;
@@ -70,7 +78,7 @@ export class OpenAIRealtimeProvider implements VoiceProvider {
       await pc.setRemoteDescription({ type: "answer", sdp: await r.text() });
     } catch (e) {
       if (this.stopped) return;
-      cb.onStatus("error", (e as Error).message);
+      cb.onStatus("error", micErrorMessage(e as Error));
       this.stop(false);
     }
   }

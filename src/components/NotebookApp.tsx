@@ -1,8 +1,10 @@
 "use client";
 
+import { ChevronLeft, Ellipsis, FileText, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notebookStore, pagesOf, sortedSections, useNotebook } from "@/lib/gtd/store";
 import { htmlToText } from "@/lib/gtd/text";
+import type { Section } from "@/lib/gtd/types";
 import { executeTool } from "@/lib/voice/executor";
 import {
   createVoiceProvider,
@@ -12,12 +14,39 @@ import {
   type VoiceProviderId,
   type VoiceStatus,
 } from "@/lib/voice";
+import { SECTION_ICONS } from "./icons";
 import PageEditor from "./PageEditor";
-import Ribbon, { MicIcon } from "./Ribbon";
-import VoicePanel from "./VoicePanel";
+import VoicePanel, { VoiceOrb } from "./VoicePanel";
 
 type MobileView = "sections" | "pages" | "page";
 const PROVIDER_KEY = "gtd-vocal:provider";
+
+const PALETTE = ["#ef4444", "#f97316", "#d97706", "#22c55e", "#10b981", "#06b6d4", "#3b82f6", "#6366f1", "#8b5cf6", "#ec4899", "#64748b"];
+
+/** Fond teinté à partir de la couleur de la section. */
+const tint = (color: string, pct = 14) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
+
+function relativeDate(iso: string) {
+  const d = new Date(iso);
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if (diff < 60) return "à l'instant";
+  if (diff < 3600) return `il y a ${Math.floor(diff / 60)} min`;
+  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)} h`;
+  if (diff < 7 * 86400) return d.toLocaleDateString("fr-FR", { weekday: "long" });
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+}
+
+function SectionIcon({ section, size = 16 }: { section: Section; size?: number }) {
+  const Icon = SECTION_ICONS[section.kind] ?? SECTION_ICONS.custom;
+  return (
+    <span
+      className="flex shrink-0 items-center justify-center rounded-lg"
+      style={{ background: tint(section.color), color: section.color, width: size + 14, height: size + 14 }}
+    >
+      <Icon size={size} strokeWidth={2.2} />
+    </span>
+  );
+}
 
 export default function NotebookApp() {
   const nb = useNotebook();
@@ -26,13 +55,12 @@ export default function NotebookApp() {
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [pageId, setPageId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>("sections");
-  const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<{ kind: "section" | "page"; id: string } | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
 
   // Sélection initiale : première section, première page.
   useEffect(() => {
-    if (!sectionId && sections.length) setSectionId(sections[0].id);
+    if ((!sectionId || !sections.some((s) => s.id === sectionId)) && sections.length) setSectionId(sections[0].id);
   }, [sections, sectionId]);
   const pages = useMemo(() => (sectionId ? pagesOf(nb, sectionId) : []), [nb, sectionId]);
   useEffect(() => {
@@ -50,7 +78,7 @@ export default function NotebookApp() {
     setSectionId(p.sectionId);
     setPageId(p.id);
     setMobileView("page");
-    setSearching(false);
+    setQuery("");
   }, []);
 
   // ---------- Conversation vocale ----------
@@ -122,13 +150,13 @@ export default function NotebookApp() {
 
   // ---------- Actions ----------
   const addSection = () => {
-    const s = notebookStore.addSection("Nouvelle section");
+    const s = notebookStore.addSection("Nouvelle section", PALETTE[nb.sections.length % PALETTE.length]);
     setSectionId(s.id);
-    setEditing({ kind: "section", id: s.id });
+    setEditing(s.id);
   };
   const addPage = () => {
     if (!sectionId) return;
-    const p = notebookStore.addPage(sectionId, "Sans titre");
+    const p = notebookStore.addPage(sectionId, "");
     openPage(p.id);
   };
   const deleteSection = (id: string, name: string) => {
@@ -138,60 +166,66 @@ export default function NotebookApp() {
     }
   };
   const deletePage = (id: string, title: string) => {
-    if (confirm(`Supprimer la page « ${title} » ?`)) notebookStore.deletePage(id);
+    if (confirm(`Supprimer la page « ${title || "Sans titre"} » ?`)) notebookStore.deletePage(id);
   };
 
+  const countOf = (id: string) => nb.pages.filter((p) => p.sectionId === id).length;
+
   return (
-    <div className="flex h-dvh flex-col bg-white text-neutral-900">
-      <Ribbon voiceActive={voiceActive} onToggleVoice={toggleVoice} />
-
-      <div className="flex min-h-0 flex-1">
-        {/* Rail d'icônes */}
-        <nav className="hidden w-14 flex-col items-center gap-4 border-r border-neutral-200 bg-neutral-50 py-4 md:flex">
-          <RailButton title="Carnet" active={!searching} onClick={() => setSearching(false)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h3v18H4zM9 3h3v18H9zm5.2.6 2.9-.8 4.7 17.4-2.9.8z" /></svg>
-          </RailButton>
-          <RailButton title="Rechercher" active={searching} onClick={() => setSearching((v) => !v)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-          </RailButton>
-        </nav>
-
-        {/* Colonne sections */}
-        <aside
-          className={`${mobileView === "sections" ? "flex" : "hidden"} w-full flex-col border-r border-neutral-200 md:flex md:w-64`}
-        >
-          <div className="flex items-center gap-2 px-4 py-3 text-sm font-semibold">
-            <span className="inline-block h-4 w-3 rounded-sm bg-[#1c5aa6]" /> JK
-            <button className="ml-auto md:hidden" onClick={() => setSearching((v) => !v)} title="Rechercher">🔍</button>
+    <div className="flex h-dvh bg-bg text-ink">
+      {/* ---------- Barre latérale : sections ---------- */}
+      <aside className={`${mobileView === "sections" ? "flex" : "hidden"} w-full flex-col md:flex md:w-72 md:shrink-0`}>
+        <div className="flex items-center gap-3 px-5 pt-5 pb-4">
+          <div className="bg-brand flex h-10 w-10 items-center justify-center rounded-2xl text-lg font-bold text-white shadow-soft">
+            J
           </div>
-          {searching ? (
-            <div className="flex min-h-0 flex-1 flex-col px-3">
-              <input
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Rechercher dans le carnet…"
-                className="mb-2 rounded border border-neutral-300 px-2 py-1.5 text-sm outline-none focus:border-[var(--accent)]"
-              />
-              <div className="flex-1 overflow-y-auto">
-                {results.map(({ page: p, line }) => (
-                  <button key={p.id} onClick={() => openPage(p.id)} className="block w-full rounded px-2 py-2 text-left hover:bg-neutral-100">
-                    <div className="text-sm font-medium">{p.title}</div>
-                    {line && <div className="truncate text-xs text-neutral-500">{line}</div>}
-                  </button>
-                ))}
-                {query && !results.length && <p className="px-2 text-sm text-neutral-400">Aucun résultat</p>}
+          <div>
+            <div className="text-lg leading-tight font-bold tracking-tight">Jarvis</div>
+            <div className="text-xs text-muted">Getting Things Done</div>
+          </div>
+        </div>
+
+        <div className="px-4 pb-3">
+          <label className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm focus-within:border-accent">
+            <Search size={16} className="shrink-0 text-muted" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher…"
+              className="flex-1 bg-transparent outline-none placeholder:text-muted"
+            />
+            {query && (
+              <button onClick={() => setQuery("")} className="text-muted hover:text-ink" aria-label="Effacer">
+                <X size={14} />
+              </button>
+            )}
+          </label>
+        </div>
+
+        <div className="scroll-thin flex-1 overflow-y-auto px-3 pb-3">
+          {query ? (
+            <>
+              <div className="px-2 pt-1 pb-2 text-xs font-semibold tracking-wider text-muted uppercase">
+                {results.length} résultat{results.length > 1 ? "s" : ""}
               </div>
-            </div>
+              {results.map(({ page: p, line }) => (
+                <button key={p.id} onClick={() => openPage(p.id)} className="mb-1 block w-full rounded-xl px-3 py-2 text-left hover:bg-hover">
+                  <div className="truncate text-sm font-medium">{p.title || "Sans titre"}</div>
+                  {line && <div className="truncate text-xs text-muted">{line}</div>}
+                </button>
+              ))}
+            </>
           ) : (
-            <div className="flex-1 overflow-y-auto pb-2">
+            <>
+              <div className="px-2 pt-1 pb-2 text-xs font-semibold tracking-wider text-muted uppercase">Sections</div>
               {sections.map((s) => (
-                <Row
+                <ItemRow
                   key={s.id}
                   active={s.id === sectionId}
-                  color={s.color}
+                  editing={editing === s.id}
                   label={s.name}
-                  editing={editing?.kind === "section" && editing.id === s.id}
+                  leading={<SectionIcon section={s} />}
+                  trailing={<span className="text-xs text-muted tabular-nums">{countOf(s.id) || ""}</span>}
                   onSelect={() => {
                     setSectionId(s.id);
                     setPageId(null);
@@ -201,59 +235,122 @@ export default function NotebookApp() {
                     notebookStore.updateSection(s.id, { name });
                     setEditing(null);
                   }}
-                  onStartEdit={() => setEditing({ kind: "section", id: s.id })}
+                  onStartEdit={() => setEditing(s.id)}
                   onDelete={() => deleteSection(s.id, s.name)}
                   onColor={(color) => notebookStore.updateSection(s.id, { color })}
                 />
               ))}
-            </div>
+            </>
           )}
-          <button onClick={addSection} className="border-t border-neutral-200 px-4 py-3 text-left text-sm font-semibold text-[var(--accent)] hover:bg-neutral-50">
-            + Ajouter une section
-          </button>
-        </aside>
+        </div>
 
-        {/* Colonne pages */}
-        <aside
-          className={`${mobileView === "pages" ? "flex" : "hidden"} w-full flex-col border-r border-neutral-200 bg-neutral-50/60 md:flex md:w-64`}
-        >
-          <div className="flex items-center gap-2 px-4 py-3 text-sm font-semibold md:hidden">
-            <button onClick={() => setMobileView("sections")}>‹ Sections</button>
-            <span className="ml-2 truncate">{section?.name}</span>
+        <div className="px-3 pb-4">
+          <button
+            onClick={addSection}
+            className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-muted transition hover:bg-hover hover:text-ink"
+          >
+            <Plus size={18} /> Nouvelle section
+          </button>
+        </div>
+      </aside>
+
+      {/* ---------- Liste des pages ---------- */}
+      <section
+        className={`${mobileView === "pages" ? "flex" : "hidden"} w-full flex-col border-line bg-surface md:my-3 md:flex md:w-80 md:shrink-0 md:rounded-l-3xl md:border md:border-r-0`}
+      >
+        <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+          <button
+            onClick={() => setMobileView("sections")}
+            className="-ml-2 flex h-8 w-8 items-center justify-center rounded-full hover:bg-hover md:hidden"
+            aria-label="Retour"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          {section && <SectionIcon section={section} size={18} />}
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-lg leading-tight font-bold tracking-tight">{section?.name}</div>
+            <div className="text-xs text-muted">
+              {pages.length} page{pages.length > 1 ? "s" : ""}
+            </div>
           </div>
-          <div className="flex-1 overflow-y-auto py-1">
-            {pages.map((p) => (
-              <Row
+          <button
+            onClick={addPage}
+            title="Nouvelle page"
+            aria-label="Nouvelle page"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-accent-text transition hover:scale-105"
+          >
+            <Plus size={18} />
+          </button>
+        </div>
+
+        <div className="scroll-thin flex-1 space-y-1.5 overflow-y-auto px-3 pb-24 md:pb-4">
+          {pages.map((p) => {
+            const preview = htmlToText(p.content)
+              .split("\n")
+              .map((l) => l.replace(/^- (\[[ x]\] )?/, ""))
+              .filter(Boolean)
+              .slice(0, 2)
+              .join(" · ");
+            const active = p.id === pageId;
+            return (
+              <ItemRow
                 key={p.id}
-                active={p.id === pageId}
+                card
+                active={active}
+                editing={editing === p.id}
                 label={p.title || "Sans titre"}
-                editing={editing?.kind === "page" && editing.id === p.id}
+                sub={
+                  <>
+                    <span className="line-clamp-2 text-xs text-muted">{preview || "Page vide"}</span>
+                    <span className="mt-1 block text-[11px] text-muted/80">{relativeDate(p.updatedAt)}</span>
+                  </>
+                }
                 onSelect={() => openPage(p.id)}
                 onRename={(title) => {
                   notebookStore.updatePage(p.id, { title });
                   setEditing(null);
                 }}
-                onStartEdit={() => setEditing({ kind: "page", id: p.id })}
+                onStartEdit={() => setEditing(p.id)}
                 onDelete={() => deletePage(p.id, p.title)}
               />
-            ))}
-            {!pages.length && <p className="px-4 py-2 text-sm text-neutral-400">Aucune page</p>}
-          </div>
-          <button onClick={addPage} className="border-t border-neutral-200 px-4 py-3 text-left text-sm font-semibold text-[var(--accent)] hover:bg-neutral-100">
-            + Ajouter une page
-          </button>
-        </aside>
-
-        {/* Page */}
-        <main className={`${mobileView === "page" ? "block" : "hidden"} min-w-0 flex-1 overflow-y-auto md:block`}>
-          <div className="px-4 pt-3 text-sm font-semibold md:hidden">
-            <button onClick={() => setMobileView("pages")}>‹ {section?.name}</button>
-          </div>
-          {page ? <PageEditor key={page.id} page={page} /> : (
-            <div className="p-10 text-neutral-400">Sélectionnez ou créez une page.</div>
+            );
+          })}
+          {!pages.length && (
+            <div className="flex flex-col items-center px-6 py-12 text-center text-sm text-muted">
+              <FileText size={32} className="mb-3 opacity-40" />
+              Aucune page ici pour l&apos;instant.
+              <button onClick={addPage} className="mt-3 font-medium text-accent-text hover:underline">
+                Créer une page
+              </button>
+            </div>
           )}
-        </main>
-      </div>
+        </div>
+      </section>
+
+      {/* ---------- Page ---------- */}
+      <main
+        className={`${mobileView === "page" ? "block" : "hidden"} scroll-thin min-w-0 flex-1 overflow-y-auto bg-bg md:my-3 md:mr-3 md:block md:rounded-r-3xl md:border md:border-line`}
+      >
+        <div className="px-3 pt-3 md:hidden">
+          <button
+            onClick={() => setMobileView("pages")}
+            className="flex items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-muted hover:bg-hover"
+          >
+            <ChevronLeft size={18} /> {section?.name}
+          </button>
+        </div>
+        {page ? (
+          <PageEditor key={page.id} page={page} sectionName={section?.name} />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center p-10 text-center text-muted">
+            <div className="bg-brand mb-4 flex h-14 w-14 items-center justify-center rounded-3xl text-white opacity-80">
+              <FileText size={26} />
+            </div>
+            <p className="font-medium text-ink">Aucune page sélectionnée</p>
+            <p className="mt-1 text-sm">Choisissez une page, ou demandez à Jarvis d&apos;en créer une.</p>
+          </div>
+        )}
+      </main>
 
       {voiceOpen ? (
         <VoicePanel
@@ -262,6 +359,7 @@ export default function NotebookApp() {
           transcript={transcript}
           provider={provider}
           onProviderChange={changeProvider}
+          onToggle={toggleVoice}
           active={voiceActive}
           onClose={() => {
             stopVoice();
@@ -269,37 +367,23 @@ export default function NotebookApp() {
           }}
         />
       ) : (
-        <button
-          onClick={toggleVoice}
-          title="Démarrer la conversation"
-          className="fixed right-5 bottom-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-xl md:hidden"
-        >
-          <MicIcon />
-        </button>
+        <div className="fixed right-5 bottom-5 z-30 md:right-8 md:bottom-8">
+          <VoiceOrb status={status} active={voiceActive} onClick={toggleVoice} size={60} />
+        </div>
       )}
     </div>
   );
 }
 
-function RailButton(p: { title: string; active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      title={p.title}
-      onClick={p.onClick}
-      className={`flex h-10 w-10 items-center justify-center rounded ${p.active ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "text-neutral-600 hover:bg-neutral-200"}`}
-    >
-      {p.children}
-    </button>
-  );
-}
-
-const PALETTE = ["#e03131", "#82c91e", "#ae3ec9", "#15aabf", "#fd7e14", "#e64980", "#1c7ed6", "#6741d9", "#2b8a3e", "#c9a27a", "#868e96"];
-
-function Row(p: {
+/** Ligne de liste (section ou page) avec renommage, menu, couleur. */
+function ItemRow(p: {
   active: boolean;
   label: string;
-  color?: string;
   editing: boolean;
+  card?: boolean;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+  sub?: React.ReactNode;
   onSelect: () => void;
   onRename: (v: string) => void;
   onStartEdit: () => void;
@@ -307,13 +391,12 @@ function Row(p: {
   onColor?: (c: string) => void;
 }) {
   const [menu, setMenu] = useState(false);
+  const base = p.card
+    ? `rounded-2xl border px-3 py-2.5 ${p.active ? "border-accent/40 bg-accent-soft" : "border-transparent hover:bg-hover"}`
+    : `rounded-xl px-2 py-1.5 ${p.active ? "bg-surface shadow-soft" : "hover:bg-hover"}`;
   return (
-    <div
-      className={`group relative mx-1 flex items-center rounded-sm border ${
-        p.active ? "border-[var(--accent)] bg-neutral-200/70" : "border-transparent hover:bg-neutral-100"
-      }`}
-    >
-      {p.color && <span className="ml-3 h-6 w-1.5 shrink-0 rounded-sm" style={{ background: p.color }} />}
+    <div className={`group relative mb-0.5 flex items-center gap-2.5 transition ${base}`}>
+      {p.leading}
       {p.editing ? (
         <input
           autoFocus
@@ -323,34 +406,64 @@ function Row(p: {
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
             if (e.key === "Escape") p.onRename(p.label);
           }}
-          className="m-1 flex-1 rounded border border-[var(--accent)] px-2 py-1.5 text-[15px] outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-accent bg-surface px-2 py-1 text-sm outline-none"
         />
       ) : (
-        <button onClick={p.onSelect} onDoubleClick={p.onStartEdit} className="flex-1 truncate px-3 py-2.5 text-left text-[15px]">
-          {p.label}
+        <button onClick={p.onSelect} onDoubleClick={p.onStartEdit} className="min-w-0 flex-1 text-left">
+          <span className={`block truncate text-sm ${p.active ? "font-semibold" : "font-medium"}`}>{p.label}</span>
+          {p.sub}
         </button>
       )}
+      {!menu && p.trailing && <span className="group-hover:hidden">{p.trailing}</span>}
       <button
         onClick={() => setMenu((v) => !v)}
-        className="mr-1 px-1.5 text-neutral-400 opacity-100 hover:text-neutral-800 md:opacity-0 md:group-hover:opacity-100"
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-ink ${
+          menu ? "" : "md:hidden md:group-hover:flex"
+        }`}
         title="Options"
+        aria-label="Options"
       >
-        ⋯
+        <Ellipsis size={16} />
       </button>
       {menu && (
-        <div className="absolute top-full right-1 z-20 w-48 rounded-md border border-neutral-200 bg-white p-1 text-sm shadow-lg" onMouseLeave={() => setMenu(false)}>
-          <button className="block w-full rounded px-2 py-1.5 text-left hover:bg-neutral-100" onClick={() => { setMenu(false); p.onStartEdit(); }}>
-            Renommer
+        <div
+          className="absolute top-full right-1 z-20 mt-1 w-52 rounded-2xl border border-line bg-surface p-1.5 text-sm shadow-soft"
+          onMouseLeave={() => setMenu(false)}
+        >
+          <button
+            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left hover:bg-hover"
+            onClick={() => {
+              setMenu(false);
+              p.onStartEdit();
+            }}
+          >
+            <Pencil size={15} /> Renommer
           </button>
           {p.onColor && (
-            <div className="flex flex-wrap gap-1 px-2 py-1.5">
+            <div className="grid grid-cols-6 gap-1.5 px-2.5 py-2">
               {PALETTE.map((c) => (
-                <button key={c} className="h-5 w-5 rounded-sm" style={{ background: c }} onClick={() => { p.onColor!(c); setMenu(false); }} title="Couleur" />
+                <button
+                  key={c}
+                  className="h-5 w-5 rounded-full ring-offset-2 ring-offset-surface transition hover:scale-110 hover:ring-2"
+                  style={{ background: c, ["--tw-ring-color" as string]: c }}
+                  onClick={() => {
+                    p.onColor!(c);
+                    setMenu(false);
+                  }}
+                  title="Couleur"
+                  aria-label="Couleur"
+                />
               ))}
             </div>
           )}
-          <button className="block w-full rounded px-2 py-1.5 text-left text-red-600 hover:bg-red-50" onClick={() => { setMenu(false); p.onDelete(); }}>
-            Supprimer
+          <button
+            className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-red-500 hover:bg-red-500/10"
+            onClick={() => {
+              setMenu(false);
+              p.onDelete();
+            }}
+          >
+            <Trash2 size={15} /> Supprimer
           </button>
         </div>
       )}

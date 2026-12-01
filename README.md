@@ -1,6 +1,6 @@
-# GTD Vocal
+# Jarvis
 
-Carnet **Getting Things Done** au format OneNote (sections → pages), entièrement modifiable,
+Carnet **Getting Things Done** (sections → pages), entièrement modifiable, au design moderne (mode sombre automatique),
 avec un **mode conversation vocale** : on parle, l'IA répond à voix haute et organise le carnet.
 
 ## Démarrer
@@ -53,7 +53,7 @@ Ajouter un moteur = implémenter l'interface `VoiceProvider` (`lib/voice/types.t
 
 ## Feuille de route
 
-- [x] Carnet GTD façon OneNote, modifiable, ordinateur et mobile (installable sur l'écran d'accueil)
+- [x] Carnet GTD modifiable, design moderne, ordinateur et mobile (installable sur l'écran d'accueil)
 - [x] Conversation vocale, moteurs OpenAI / Claude interchangeables
 - [ ] Synchronisation cloud (ordinateur ↔ téléphone) avec connexion sécurisée
 - [ ] Gmail + Google Agenda

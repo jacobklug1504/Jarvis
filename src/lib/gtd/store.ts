@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { createDefaultNotebook } from "./defaults";
+import { createDefaultNotebook, DEFAULT_SECTIONS } from "./defaults";
 import type { Notebook, Page, Section } from "./types";
 
 // Magasin unique du carnet. Toutes les modifications (clavier ou voix) passent ici.
@@ -38,6 +38,26 @@ export const newId = () =>
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2) + Date.now().toString(36);
 
+// Anciens noms/couleurs (version « OneNote ») -> nouveau style. Le contenu n'est pas touché.
+const LEGACY: Record<string, string> = {
+  INBOX: "Inbox", "NEXT ACTIONS": "Next Actions", PROJECTS: "Projects", "WAITING FOR": "Waiting For",
+  CALENDAR: "Calendar", SOMEDAY: "Someday", "AREA OF FOCUS": "Areas of Focus",
+  "GOAL AND OBJECTIVES": "Goals & Objectives", VISION: "Vision",
+  "PURPOSE AND PRINCIPLES": "Purpose & Principles", METHOD: "Method",
+  PHONE: "Phone", COMPUTER: "Computer", "IN PERSON": "In person",
+};
+
+function migrate(nb: Notebook): Notebook {
+  const colors = new Map(DEFAULT_SECTIONS.map((s) => [s.kind, s.color]));
+  return {
+    ...nb,
+    sections: nb.sections.map((s) =>
+      LEGACY[s.name] ? { ...s, name: LEGACY[s.name], color: colors.get(s.kind) ?? s.color } : s,
+    ),
+    pages: nb.pages.map((p) => (LEGACY[p.title] ? { ...p, title: LEGACY[p.title] } : p)),
+  };
+}
+
 type Listener = () => void;
 
 class NotebookStore {
@@ -47,9 +67,8 @@ class NotebookStore {
 
   get(): Notebook {
     if (!this.state) {
-      this.state =
-        (typeof window !== "undefined" && this.persistence.load()) ||
-        createDefaultNotebook(newId);
+      const saved = typeof window !== "undefined" ? this.persistence.load() : null;
+      this.state = saved ? migrate(saved) : createDefaultNotebook(newId);
     }
     return this.state;
   }

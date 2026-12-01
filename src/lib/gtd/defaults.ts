@@ -1,31 +1,31 @@
 import type { Notebook, Page, Section } from "./types";
 
-// Structure reprise du carnet OneNote « JK » de l'utilisateur.
+// Structure GTD de l'utilisateur (reprise de son ancien carnet OneNote).
 // Tout reste modifiable (renommer, recolorer, supprimer, ajouter).
 export const DEFAULT_SECTIONS: (Omit<Section, "id"> & { pages: string[] })[] = [
-  { name: "INBOX", kind: "inbox", color: "#e03131", order: 0, pages: ["INBOX"] },
+  { name: "Inbox", kind: "inbox", color: "#ef4444", order: 0, pages: ["Inbox"] },
   {
-    name: "NEXT ACTIONS",
+    name: "Next Actions",
     kind: "next",
-    color: "#82c91e",
+    color: "#22c55e",
     order: 1,
-    pages: ["PHONE", "COMPUTER", "IN PERSON"],
+    pages: ["Phone", "Computer", "In person"],
   },
-  { name: "PROJECTS", kind: "projects", color: "#ae3ec9", order: 2, pages: [] },
-  { name: "WAITING FOR", kind: "waiting", color: "#15aabf", order: 3, pages: ["Waiting for"] },
+  { name: "Projects", kind: "projects", color: "#8b5cf6", order: 2, pages: [] },
+  { name: "Waiting For", kind: "waiting", color: "#06b6d4", order: 3, pages: ["Waiting for"] },
   {
-    name: "CALENDAR",
+    name: "Calendar",
     kind: "calendar",
-    color: "#fd7e14",
+    color: "#f97316",
     order: 4,
     pages: ["Calendar", "Activable à cette date"],
   },
-  { name: "SOMEDAY", kind: "someday", color: "#e64980", order: 5, pages: ["Someday"] },
-  { name: "AREA OF FOCUS", kind: "areas", color: "#1c7ed6", order: 6, pages: [] },
-  { name: "GOAL AND OBJECTIVES", kind: "goals", color: "#6741d9", order: 7, pages: [] },
-  { name: "VISION", kind: "vision", color: "#2b8a3e", order: 8, pages: [] },
-  { name: "PURPOSE AND PRINCIPLES", kind: "purpose", color: "#c9a27a", order: 9, pages: [] },
-  { name: "METHOD", kind: "method", color: "#868e96", order: 10, pages: [] },
+  { name: "Someday", kind: "someday", color: "#ec4899", order: 5, pages: ["Someday"] },
+  { name: "Areas of Focus", kind: "areas", color: "#3b82f6", order: 6, pages: [] },
+  { name: "Goals & Objectives", kind: "goals", color: "#6366f1", order: 7, pages: [] },
+  { name: "Vision", kind: "vision", color: "#10b981", order: 8, pages: [] },
+  { name: "Purpose & Principles", kind: "purpose", color: "#d97706", order: 9, pages: [] },
+  { name: "Method", kind: "method", color: "#64748b", order: 10, pages: [] },
 ];
 
 export function createDefaultNotebook(newId: () => string): Notebook {
