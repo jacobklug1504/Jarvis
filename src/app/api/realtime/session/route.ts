@@ -35,7 +35,7 @@ export async function POST(req: Request) {
 
   const r = await fetch("https://api.openai.com/v1/realtime/calls", {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "OpenAI-Beta": "realtime=v1" },
+    headers: { Authorization: `Bearer ${key}` },
     body: form,
   });
   const answer = await r.text();
