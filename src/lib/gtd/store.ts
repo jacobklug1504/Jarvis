@@ -1,0 +1,153 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { createDefaultNotebook } from "./defaults";
+import type { Notebook, Page, Section } from "./types";
+
+// Magasin unique du carnet. Toutes les modifications (clavier ou voix) passent ici.
+// Persistance actuelle : localStorage. L'interface `Persistence` permet de brancher
+// la synchronisation cloud (Supabase) sans toucher au reste de l'application.
+
+export interface Persistence {
+  load(): Notebook | null;
+  save(nb: Notebook): void;
+}
+
+const STORAGE_KEY = "gtd-vocal:notebook";
+
+export const localPersistence: Persistence = {
+  load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? (JSON.parse(raw) as Notebook) : null;
+    } catch {
+      return null;
+    }
+  },
+  save(nb) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nb));
+    } catch {
+      /* stockage indisponible : on garde l'état en mémoire */
+    }
+  },
+};
+
+export const newId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+type Listener = () => void;
+
+class NotebookStore {
+  private state: Notebook | null = null;
+  private listeners = new Set<Listener>();
+  constructor(private persistence: Persistence) {}
+
+  get(): Notebook {
+    if (!this.state) {
+      this.state =
+        (typeof window !== "undefined" && this.persistence.load()) ||
+        createDefaultNotebook(newId);
+    }
+    return this.state;
+  }
+
+  subscribe = (l: Listener) => {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  };
+
+  private commit(next: Notebook) {
+    this.state = next;
+    this.persistence.save(next);
+    this.listeners.forEach((l) => l());
+  }
+
+  // ---------- Sections ----------
+  addSection(name: string, color = "#868e96"): Section {
+    const nb = this.get();
+    const section: Section = {
+      id: newId(),
+      name,
+      kind: "custom",
+      color,
+      order: Math.max(-1, ...nb.sections.map((s) => s.order)) + 1,
+    };
+    this.commit({ ...nb, sections: [...nb.sections, section] });
+    return section;
+  }
+
+  updateSection(id: string, patch: Partial<Omit<Section, "id">>) {
+    const nb = this.get();
+    this.commit({
+      ...nb,
+      sections: nb.sections.map((s) => (s.id === id ? { ...s, ...patch } : s)),
+    });
+  }
+
+  deleteSection(id: string) {
+    const nb = this.get();
+    this.commit({
+      ...nb,
+      sections: nb.sections.filter((s) => s.id !== id),
+      pages: nb.pages.filter((p) => p.sectionId !== id),
+    });
+  }
+
+  // ---------- Pages ----------
+  addPage(sectionId: string, title: string, content = ""): Page {
+    const nb = this.get();
+    const now = new Date().toISOString();
+    const siblings = nb.pages.filter((p) => p.sectionId === sectionId);
+    const page: Page = {
+      id: newId(),
+      sectionId,
+      title,
+      content,
+      order: Math.max(-1, ...siblings.map((p) => p.order)) + 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.commit({ ...nb, pages: [...nb.pages, page] });
+    return page;
+  }
+
+  updatePage(id: string, patch: Partial<Pick<Page, "title" | "content" | "sectionId">>) {
+    const nb = this.get();
+    const now = new Date().toISOString();
+    this.commit({
+      ...nb,
+      pages: nb.pages.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: now } : p)),
+    });
+  }
+
+  deletePage(id: string) {
+    const nb = this.get();
+    this.commit({ ...nb, pages: nb.pages.filter((p) => p.id !== id) });
+  }
+
+  replaceAll(nb: Notebook) {
+    this.commit(nb);
+  }
+}
+
+export const notebookStore = new NotebookStore(localPersistence);
+
+// Le serveur n'a pas accès au localStorage : il rend un carnet vide, le client hydrate.
+const EMPTY: Notebook = { version: 1, sections: [], pages: [] };
+
+export function useNotebook(): Notebook {
+  return useSyncExternalStore(
+    notebookStore.subscribe,
+    () => notebookStore.get(),
+    () => EMPTY,
+  );
+}
+
+export const sortedSections = (nb: Notebook) =>
+  [...nb.sections].sort((a, b) => a.order - b.order);
+
+export const pagesOf = (nb: Notebook, sectionId: string) =>
+  nb.pages.filter((p) => p.sectionId === sectionId).sort((a, b) => a.order - b.order);
