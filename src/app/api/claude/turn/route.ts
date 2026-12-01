@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/cloud/auth-server";
 import { ASSISTANT_INSTRUCTIONS } from "@/lib/voice/prompt";
 import { GTD_TOOLS, toClaudeTools } from "@/lib/voice/tools";
 
@@ -15,6 +16,8 @@ const EFFORT = (process.env.CLAUDE_EFFORT || "low") as "low" | "medium" | "high"
 const client = new Anthropic(); // lit ANTHROPIC_API_KEY
 
 export async function POST(req: Request) {
+  const denied = await requireUser(req);
+  if (denied) return denied;
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: "ANTHROPIC_API_KEY manquante dans .env.local" }, { status: 500 });
   }

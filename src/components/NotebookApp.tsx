@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronLeft, Ellipsis, FileText, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronLeft, Cloud, CloudAlert, Ellipsis, FileText, LoaderCircle, LogOut, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import type { SyncStatus } from "@/lib/cloud/sync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notebookStore, pagesOf, sortedSections, useNotebook } from "@/lib/gtd/store";
 import { htmlToText } from "@/lib/gtd/text";
@@ -48,7 +49,9 @@ function SectionIcon({ section, size = 16 }: { section: Section; size?: number }
   );
 }
 
-export default function NotebookApp() {
+type Account = { email: string; status: SyncStatus; error?: string; onSignOut: () => void };
+
+export default function NotebookApp({ account }: { account?: Account }) {
   const nb = useNotebook();
   const sections = useMemo(() => sortedSections(nb), [nb]);
 
@@ -251,6 +254,7 @@ export default function NotebookApp() {
           >
             <Plus size={18} /> Nouvelle section
           </button>
+          {account && <AccountBar account={account} />}
         </div>
       </aside>
 
@@ -371,6 +375,37 @@ export default function NotebookApp() {
           <VoiceOrb status={status} active={voiceActive} onClick={toggleVoice} size={60} />
         </div>
       )}
+    </div>
+  );
+}
+
+/** Compte connecté + état de la synchronisation. */
+function AccountBar({ account }: { account: Account }) {
+  const s = account.status;
+  const label = s === "saving" ? "Enregistrement…" : s === "error" ? "Hors ligne, nouvel essai…" : "Synchronisé";
+  return (
+    <div className="mt-2 flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs">
+      <span className={s === "error" ? "text-amber-500" : "text-accent-text"} title={account.error}>
+        {s === "saving" ? (
+          <LoaderCircle size={15} className="animate-spin" />
+        ) : s === "error" ? (
+          <CloudAlert size={15} />
+        ) : (
+          <Cloud size={15} />
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="truncate font-medium">{account.email}</div>
+        <div className="text-muted">{label}</div>
+      </div>
+      <button
+        onClick={account.onSignOut}
+        title="Se déconnecter"
+        aria-label="Se déconnecter"
+        className="flex h-7 w-7 items-center justify-center rounded-lg text-muted hover:bg-hover hover:text-ink"
+      >
+        <LogOut size={15} />
+      </button>
     </div>
   );
 }

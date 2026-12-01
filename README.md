@@ -55,7 +55,7 @@ Ajouter un moteur = implémenter l'interface `VoiceProvider` (`lib/voice/types.t
 
 - [x] Carnet GTD modifiable, design moderne, ordinateur et mobile (installable sur l'écran d'accueil)
 - [x] Conversation vocale, moteurs OpenAI / Claude interchangeables
-- [ ] Synchronisation cloud (ordinateur ↔ téléphone) avec connexion sécurisée
+- [x] Synchronisation cloud (ordinateur ↔ téléphone) avec connexion sécurisée — voir [docs/MISE-EN-LIGNE.md](docs/MISE-EN-LIGNE.md)
 - [ ] Gmail + Google Agenda
 - [ ] Outlook (mail universitaire) + calendrier Outlook
 - [ ] Import du carnet OneNote existant

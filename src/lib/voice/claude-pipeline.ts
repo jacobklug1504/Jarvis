@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeaders } from "@/lib/cloud/supabase";
 import { SERVER_UNREACHABLE } from "./openai-realtime";
 import type { VoiceCallbacks, VoiceProvider } from "./types";
 
@@ -87,7 +88,7 @@ export class ClaudePipelineProvider implements VoiceProvider {
       for (let i = 0; i < 10 && this.active; i++) {
         const r = await fetch("/api/claude/turn", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(await authHeaders()) },
           body: JSON.stringify({ messages: this.messages }),
         });
         const data = await r.json();
@@ -141,7 +142,7 @@ export class ClaudePipelineProvider implements VoiceProvider {
     try {
       const r = await fetch("/api/tts", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ text }),
       });
       if (!r.ok) throw new Error("tts");

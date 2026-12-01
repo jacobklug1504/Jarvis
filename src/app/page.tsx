@@ -1,5 +1,5 @@
-import NotebookApp from "@/components/NotebookApp";
+import AuthGate from "@/components/AuthGate";
 
 export default function Home() {
-  return <NotebookApp />;
+  return <AuthGate />;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeaders } from "@/lib/cloud/supabase";
 import type { VoiceCallbacks, VoiceProvider } from "./types";
 
 // Moteur OpenAI Realtime : conversation voix-à-voix en direct (WebRTC),
@@ -74,7 +75,7 @@ export class OpenAIRealtimeProvider implements VoiceProvider {
       await pc.setLocalDescription(offer);
       const r = await fetch("/api/realtime/session", {
         method: "POST",
-        headers: { "Content-Type": "application/sdp" },
+        headers: { "Content-Type": "application/sdp", ...(await authHeaders()) },
         body: offer.sdp,
       });
       if (this.stopped) return;

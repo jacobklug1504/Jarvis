@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/cloud/auth-server";
 import { ASSISTANT_INSTRUCTIONS } from "@/lib/voice/prompt";
 import { GTD_TOOLS, toOpenAITools } from "@/lib/voice/tools";
 
@@ -9,6 +10,8 @@ import { GTD_TOOLS, toOpenAITools } from "@/lib/voice/tools";
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
+  const denied = await requireUser(req);
+  if (denied) return denied;
   const key = process.env.OPENAI_API_KEY;
   if (!key) return new Response("OPENAI_API_KEY manquante dans .env.local", { status: 500 });
 

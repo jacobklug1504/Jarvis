@@ -11,6 +11,7 @@ import type { Notebook, Page, Section } from "./types";
 export interface Persistence {
   load(): Notebook | null;
   save(nb: Notebook): void;
+  clear(): void;
 }
 
 const STORAGE_KEY = "gtd-vocal:notebook";
@@ -31,12 +32,22 @@ export const localPersistence: Persistence = {
       /* stockage indisponible : on garde l'état en mémoire */
     }
   },
+  clear() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  },
 };
 
-export const newId = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : Math.random().toString(36).slice(2) + Date.now().toString(36);
+// Identifiant unique au format UUID (exigé par la base de données).
+export const newId = (): string => {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
+    (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16),
+  );
+};
 
 // Anciens noms/couleurs (version « OneNote ») -> nouveau style. Le contenu n'est pas touché.
 const LEGACY: Record<string, string> = {
@@ -59,11 +70,25 @@ function migrate(nb: Notebook): Notebook {
 }
 
 type Listener = () => void;
+/** Appelé à chaque modification locale (pour l'envoyer au cloud). */
+export type SyncHook = (prev: Notebook, next: Notebook) => void;
 
 class NotebookStore {
   private state: Notebook | null = null;
   private listeners = new Set<Listener>();
+  private syncHook: SyncHook | null = null;
   constructor(private persistence: Persistence) {}
+
+  setSyncHook(hook: SyncHook | null) {
+    this.syncHook = hook;
+  }
+
+  /** Applique un état venu du cloud, sans le renvoyer au cloud. */
+  applyRemote(next: Notebook) {
+    this.state = next;
+    this.persistence.save(next);
+    this.listeners.forEach((l) => l());
+  }
 
   get(): Notebook {
     if (!this.state) {
@@ -79,6 +104,8 @@ class NotebookStore {
   };
 
   private commit(next: Notebook) {
+    const prev = this.get();
+    this.syncHook?.(prev, next);
     this.state = next;
     this.persistence.save(next);
     this.listeners.forEach((l) => l());

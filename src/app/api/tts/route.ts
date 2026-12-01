@@ -2,9 +2,13 @@
 // Utilise l'API TTS d'OpenAI si OPENAI_API_KEY est définie ; sinon le navigateur
 // se rabat sur sa voix intégrée (gratuite, moins naturelle).
 
+import { requireUser } from "@/lib/cloud/auth-server";
+
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
+  const denied = await requireUser(req);
+  if (denied) return denied;
   const key = process.env.OPENAI_API_KEY;
   if (!key) return new Response("TTS indisponible", { status: 501 });
   const { text } = (await req.json()) as { text: string };
