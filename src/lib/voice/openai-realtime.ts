@@ -12,11 +12,15 @@ type RealtimeEvent = {
   response?: { output?: { type: string; name?: string; call_id?: string; arguments?: string }[] };
 };
 
+export const SERVER_UNREACHABLE =
+  "Impossible de joindre le serveur de l'appli. Vérifiez que « npm run dev » tourne toujours dans le Terminal, puis rechargez la page.";
+
 /** Messages compréhensibles pour les erreurs de micro les plus courantes. */
 function micErrorMessage(e: Error): string {
   if (e.name === "NotAllowedError") return "Accès au micro refusé. Autorisez le micro dans les réglages du navigateur.";
   if (e.name === "NotFoundError") return "Aucun micro détecté sur cet appareil.";
   if (e.name === "NotReadableError") return "Le micro est déjà utilisé par une autre application.";
+  if (e instanceof TypeError && /fetch/i.test(e.message)) return SERVER_UNREACHABLE;
   return e.message;
 }
 

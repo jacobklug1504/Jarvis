@@ -1,5 +1,6 @@
 "use client";
 
+import { SERVER_UNREACHABLE } from "./openai-realtime";
 import type { VoiceCallbacks, VoiceProvider } from "./types";
 
 // Moteur « chaîne en 3 étapes » :
@@ -118,7 +119,8 @@ export class ClaudePipelineProvider implements VoiceProvider {
         await this.speak(spoken);
       }
     } catch (e) {
-      this.cb.onStatus("error", (e as Error).message);
+      const err = e as Error;
+      this.cb.onStatus("error", err instanceof TypeError && /fetch/i.test(err.message) ? SERVER_UNREACHABLE : err.message);
       // On retire le dernier message utilisateur pour garder un historique valide.
       this.messages = this.messages.slice(0, this.lastUserTextIndex());
     } finally {
